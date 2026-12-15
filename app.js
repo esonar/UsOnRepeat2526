@@ -1,0 +1,334 @@
+/* The story engine. You should not need to edit this: use content.js. */
+(function () {
+  "use strict";
+  var C = window.CONTENT;
+  var stage = document.getElementById("stage");
+  if (!C) {
+    stage.innerHTML = '<p style="padding:40vh 24px;text-align:center">content.js has a typo. Check for a missing quote or comma near your last edit.</p>';
+    return;
+  }
+
+  var CALM = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var INK = { burgundy: "#4B062D", cream: "#FFF0CB", raspberry: "#EC166C", coral: "#FF655D", lilac: "#BE78BB" };
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function has(v) { return v !== undefined && v !== null && String(v).trim() !== ""; }
+  function num(v) { return has(v) && !isNaN(v) ? Number(v).toLocaleString("en-US") : esc(v); }
+  function words(s) { return String(s).split(" ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join(" "); }
+  function day(s) {
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s || "").trim());
+    if (!m) return null;
+    var d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+    return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] ? d : null;
+  }
+  function showDay(d) { return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
+  function star(style) {
+    var p = [];
+    for (var i = 0; i < 24; i++) {
+      var r = i % 2 ? 13 : (i % 4 ? 32 : 50), a = i * Math.PI / 12;
+      p.push((50 + r * Math.sin(a)).toFixed(1) + "," + (50 - r * Math.cos(a)).toFixed(1));
+    }
+    return '<svg class="star abs" style="' + style + '" viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + p.join(" ") + '"/></svg>';
+  }
+  // Sweeping concentric colour bands. The drawing board is 100 x 200.
+  function bands(cx, cy, r, w, cols) {
+    return '<svg class="art" viewBox="0 0 100 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      cols.map(function (c, i) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + i * w) + '" fill="none" stroke="' + INK[c] + '" stroke-width="' + (w + .15) + '"/>'; }).join("") + "</svg>";
+  }
+  function chapter(t) { return '<h2 class="chapter">' + esc(t) + "</h2>"; }
+  // A big value that fits its box; counts up when data-count is set.
+  function big(v, count) { return '<span class="big pop"' + (count ? ' data-count="' + Number(v) + '"' : "") + ">" + num(v) + "</span>"; }
+
+  /* ---------- the screens ---------- */
+  var screens = [];
+  function add(ch, cls, bg, ink, html, extra) {
+    screens.push(Object.assign({ ch: ch, cls: cls, bg: bg, ink: ink, html: html }, extra || {}));
+  }
+
+  // 01
+  add(1, "cover", "burgundy", "cream",
+    bands(104, 173, 47, 9, ["coral", "raspberry", "lilac"]) +
+    "<h1>" + words(C.cover.title) + '</h1><p class="cap">' + esc(C.cover.subtitle) + "</p>" +
+    '<button class="play" data-do="play">' + esc(C.cover.button) + "</button>" +
+    '<div class="deck abs" aria-hidden="true"><div class="disc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#EC166C"/><circle cx="50" cy="50" r="25" fill="#FF655D"/><circle cx="50" cy="50" r="4" fill="#FFF0CB"/>' +
+    '<path id="lp" d="M50 50m-35 0a35 35 0 1 1 70 0a35 35 0 1 1 -70 0" fill="none"/><text><textPath href="#lp" textLength="214">' + esc(C.cover.title) + " – " + esc(C.cover.title) + " – </textPath></text></svg></div><div class=\"sheen\"></div></div>" +
+    star("--s:9cqw;right:9cqw;top:8cqh"));
+
+  // 02
+  (function () {
+    var S = C.started, a = day(S.firstMet), b = day(S.anniversary);
+    var n = a && b ? Math.round((b - a) / 864e5) : -1;
+    if (n >= 0) {
+      add(2, "started", "cream", "burgundy",
+        bands(0, 4, 46, 10, ["lilac", "coral", "raspberry"]) +
+        '<div class="grow"></div>' + chapter(S.title) + '<div data-fit="88" style="margin-top:2.5cqh">' + big(n, true) + "</div>" +
+        '<p class="cap">' + esc(S.daysLabel) + "</p>" +
+        '<dl class="dates"><div><dt>' + esc(S.firstMetLabel) + "</dt><dd>" + showDay(a) + "</dd></div><div><dt>" + esc(S.anniversaryLabel) + "</dt><dd>" + showDay(b) + "</dd></div></dl>");
+    } else {
+      add(2, "started", "cream", "burgundy",
+        bands(0, 4, 46, 10, ["lilac", "coral", "raspberry"]) + '<h2 class="say">' + words(S.title) + "</h2>");
+    }
+  })();
+
+  // 03
+  var N = C.numbers;
+  if (has(N.countries)) add(3, "countries", "raspberry", "cream",
+    bands(100, 200, 40, 14, ["burgundy", "coral", "lilac"]) + chapter(N.title) + '<p class="cap">' + esc(N.countriesLabel) + "</p>" + big(N.countries) +
+    star("--s:11cqw;left:8cqw;top:40cqh"));
+  if (has(N.activity)) add(3, "activity", "coral", "burgundy",
+    chapter(N.title) + '<p class="cap">' + esc(N.activityLabel) + '</p><div class="side"><span class="big" data-side>' + esc(N.activity) + '</span></div>');
+  if (has(N.animalPairs)) add(3, "animals", "lilac", "burgundy",
+    chapter(N.title) + '<div class="grow"></div><p class="cap">' + esc(N.animalPairsLabel) + '</p><p class="say">' + esc(N.animalPairsQuote) + '</p><div data-fit="60">' + big(N.animalPairs, !isNaN(N.animalPairs)) + "</div>" +
+    '<svg class="pair" viewBox="0 0 200 84" aria-hidden="true"><defs><g id="duck"><path d="M8 40Q4 78 44 78Q84 78 84 48Q84 40 78 38Q92 30 84 16Q76 2 62 8Q50 14 54 32Q50 46 34 44Q18 44 8 40Z"/><path d="M85 18L99 23L86 29Z" fill="#FF655D"/><circle cx="74" cy="19" r="3" fill="#4B062D"/><path d="M26 54Q40 70 58 54" fill="none" stroke="#4B062D" stroke-width="2.5" stroke-linecap="round"/></g></defs><use href="#duck" fill="#FFF0CB"/><use href="#duck" fill="#FFF0CB" transform="translate(200 0) scale(-1 1)"/></svg>');
+
+  // 04
+  var W = C.whatsapp, foot = { foot: W.footer };
+  add(4, "messages", "burgundy", "cream",
+    chapter(W.title) + '<p class="say">' + esc(W.messages.intro) + '</p><div class="bubble pop"><div data-fit="76"><span class="big" data-count="' + W.messages.count + '">' + num(W.messages.count) + '</span></div><p class="cap"><b>' + esc(W.messages.label) + "</b>" + esc(W.messages.detail) + "</p></div>", foot);
+  function guess(G) {
+    var total = Number(G.ece) + Number(G.gianin);
+    function opt(k, name, v, o) {
+      return '<button class="' + k + (v > o ? " won" : "") + '" data-do="guess" data-v="' + v + '"><span class="who">' + name + "<small>Your guess</small></span><span class=\"n\" aria-hidden=\"true\">" + num(v) + "</span></button>";
+    }
+    add(4, "guess", "burgundy", "cream",
+      chapter(W.title) + '<div class="head"><h2 class="say">' + esc(G.question) + '</h2><div class="result"><p class="total">' + num(total) + " <small>total</small></p>" +
+      (has(G.punchline) ? '<p class="line">' + esc(G.punchline) + "</p>" : "") + "</div></div>" +
+      '<div class="split">' + opt("ece", "Ece", +G.ece, +G.gianin) + opt("gianin", "Gianin", +G.gianin, +G.ece) + "</div>",
+      { foot: W.footer, guess: num(total) + " total. Ece " + num(G.ece) + ". Gianin " + num(G.gianin) + ". " + (G.punchline || "") });
+  }
+  guess(W.baby);
+  guess(W.love);
+  (function () {
+    var L = W.languages, m = Math.max(L.first.count, L.second.count);
+    function arch(x) { return '<div class="arch" style="--h:' + x.count / m + '"><b>' + num(x.count) + "</b><span>" + esc(x.word) + "</span></div>"; }
+    add(4, "languages", "cream", "burgundy", chapter(W.title) + '<p class="say">' + esc(L.intro) + '</p><div class="arches">' + arch(L.first) + arch(L.second) + "</div>", foot);
+    var E = W.emoji, f = E.list[0];
+    function em(x) { return '<span role="img" aria-label="' + esc(x.name) + '">' + esc(x.emoji) + "</span><b>" + num(x.count) + "</b>"; }
+    add(4, "emoji", "coral", "burgundy", chapter(W.title) + '<p class="say">' + esc(E.intro) + '</p><div class="first pop">' + em(f) + '</div><div class="rest">' +
+      E.list.slice(1).map(function (x) { return "<div>" + em(x) + "</div>"; }).join("") + '</div><p class="line">' + esc(E.punchline) + "</p>", foot);
+  })();
+
+  // 05
+  (function () {
+    var S = C.songs, n = has(S.count) ? Number(S.count) : 0, rings = "", shown = Math.min(Math.max(n, 0), 60);
+    var cols = ["burgundy", "cream", "raspberry", "burgundy", "coral", "cream"];
+    // One groove per song, drawn one at a time.
+    for (var i = 0; i < shown; i++) rings += '<circle class="groove" pathLength="1" cx="50" cy="50" r="' + (12 + i * Math.min(5, 36 / shown)).toFixed(2) + '" stroke="' + INK[cols[i % 6]] + '" style="--i:' + Math.round(i * 1500 / shown) + ";stroke-width:" + Math.min(2.4, 18 / shown).toFixed(2) + '"/>';
+    add(5, "count", "lilac", "burgundy",
+      '<svg class="record" viewBox="0 0 100 100" aria-hidden="true">' + (shown ? '<circle cx="50" cy="50" r="8" fill="#EC166C"/><circle cx="50" cy="50" r="1.6" fill="#FFF0CB"/>' : "") + rings + "</svg>" +
+      (n > 0 ? chapter(S.title) + big(n) + '<p class="say">' + esc(S.line) + "</p>" : '<h2 class="say" style="margin-top:8cqh;font-size:19cqw;line-height:.9">' + esc(S.title) + "</h2>"));
+    function track(cls, label, t) {
+      t = t || {};
+      var d = day(t.added);
+      if (!has(t.title) && !d) return "";
+      return '<div class="track ' + cls + '"><p>' + esc(label) + "</p>" + (has(t.title) ? "<h2>" + esc(t.title) + "</h2>" : "") +
+        (has(t.artist) ? "<p>" + esc(t.artist) + "</p>" : "") + (d ? "<p>Added " + showDay(d) + "</p>" : "") + "</div>";
+    }
+    var two = track("first", S.firstLabel, S.first) + track("latest", S.latestLabel, S.latest);
+    if (two) add(5, "tracks", "cream", "burgundy",
+      '<svg class="art" viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">' +
+      ["lilac", "raspberry", "coral"].map(function (c, i) { var y = i * 7; return '<path d="M-5 ' + (118 + y) + "C30 " + (118 + y) + " 62 " + (84 + y) + " 105 " + (84 + y) + '" fill="none" stroke="' + INK[c] + '" stroke-width="7.2"/>'; }).join("") + "</svg>" +
+      chapter(S.title) + two);
+  })();
+
+  // 06
+  var P = C.playlist, pid = (/playlist[/:]([A-Za-z0-9]+)/.exec(P.url || "") || [])[1];
+  add(6, "playlist", "burgundy", "cream",
+    bands(102, 0, 7, 4.5, ["raspberry", "coral", "lilac"]) + '<h2 class="say" style="max-width:7.2em">' + esc(P.title) + '</h2><p class="cap">' + esc(P.line) + "</p>" +
+    (pid ? '<div class="embed" data-notap><p>The player is loading. If it doesn’t appear, use the link below.</p></div>' : "") +
+    (has(P.url) ? '<a class="open" target="_blank" rel="noopener" href="' + esc(P.url) + '">' + esc(P.linkLabel) + "</a>" : "") + '<div class="grow" style="flex:.0001"></div>');
+
+  // 07
+  var F = C.finale;
+  add(7, "finale", "burgundy", "cream",
+    '<div class="lamp abs"></div>' + chapter(F.title) +
+    '<div class="table"><button class="book" data-do="open" aria-label="Open the photobook"><span class="pages"><span>' + esc(F.inside) + '</span></span><span class="front"><span class="blank">' + esc(C.cover.title) + '</span><span class="shade"></span><span class="lining"></span></span></button>' +
+    '<button class="prompt" data-do="open" tabindex="-1" aria-hidden="true">' + esc(F.prompt) + "</button></div>" +
+    '<div class="after"><p class="say">' + esc(F.after) + '</p><button data-do="replay">' + esc(F.replay) + "</button></div>",
+    { dark: "#16040d" });
+
+  /* ---------- put it on the page ---------- */
+  stage.innerHTML = screens.map(function (s, i) {
+    return '<section class="screen s-' + s.cls + '" data-i="' + i + '" tabindex="-1" aria-label="Chapter ' + s.ch + ' of 7" style="--bg:var(--' + s.bg + ");--ink:var(--" + s.ink + ')">' + s.html + "</section>";
+  }).join("") + '<div class="grain"></div>' +
+    '<div class="progress" role="img">' + "<i></i>".repeat(7) + "</div>" +
+    '<nav class="controls" aria-label="Story controls"><button data-do="back">Back</button><small></small><button data-do="next">Next</button></nav>' +
+    '<p class="sr" aria-live="polite"></p>';
+
+  var els = [].slice.call(stage.querySelectorAll(".screen"));
+  var bar = stage.querySelector(".progress"), nav = stage.querySelector(".controls"), live = stage.querySelector("[aria-live]");
+  var theme = document.querySelector('meta[name="theme-color"]');
+  var now = -1, changed = 0, starting = 0;
+
+  /* ---------- sizing the giant words ---------- */
+  function fit() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    stage.querySelectorAll("[data-fit]").forEach(function (box) {
+      var t = box.querySelector(".big"), keep = t.textContent;
+      if (t.dataset.count) t.textContent = num(t.dataset.count);
+      t.style.fontSize = "100px"; t.style.display = "inline-block";
+      t.style.fontSize = Math.min(100 * (w * box.dataset.fit / 100) / t.offsetWidth, h * .34) + "px";
+      t.style.display = ""; t.textContent = keep;
+    });
+    stage.querySelectorAll("[data-side]").forEach(function (t) {
+      var b = t.parentNode;
+      t.style.fontSize = "100px";
+      t.style.fontSize = Math.min(100 * b.clientHeight * .97 / t.offsetWidth, w * .8) + "px";
+    });
+  }
+
+  function countUp(el) {
+    var end = Number(el.dataset.count), t0 = performance.now(), last = 800;
+    cancelAnimationFrame(el._raf);
+    if (CALM.matches) { el.textContent = num(end); return; }
+    (function tick(t) {
+      var p = Math.min(1, Math.max(0, (t - t0) / last));
+      el.textContent = num(Math.round(end * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) el._raf = requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  /* ---------- moving through the story ---------- */
+  function show(i) {
+    i = Math.max(0, Math.min(screens.length - 1, i));
+    if (i === now) return;
+    clearTimeout(starting);
+    var s = screens[i], dir = i > now ? "fwd" : "bwd", old = now;
+    els.forEach(function (e, k) {
+      e.classList.remove("on", "off", "fwd", "bwd");
+      e.inert = k !== i;
+      if (k === old) e.classList.add("off", dir);
+    });
+    els[i].classList.add("on");
+    if (old >= 0) els[i].classList.add(dir);
+    setTimeout(function () { if (now === i && old >= 0) els[old].classList.remove("off"); }, 440);
+    now = i; changed = Date.now();
+
+    stage.classList.toggle("at-cover", i === 0);
+    if (i === 0) els[0].classList.remove("playing");
+    stage.style.setProperty("--ink", "var(--" + s.ink + ")");
+    document.body.style.backgroundColor = theme.content = s.dark || INK[s.bg];
+    var mine = screens.filter(function (x) { return x.ch === s.ch; });
+    [].forEach.call(bar.children, function (b, k) {
+      b.style.setProperty("--f", k + 1 < s.ch ? 1 : k + 1 > s.ch ? 0 : (mine.indexOf(s) + 1) / mine.length);
+    });
+    bar.setAttribute("aria-label", "Chapter " + s.ch + " of 7");
+    nav.querySelector("small").textContent = s.foot || "";
+    nextButton();
+    live.textContent = "";
+    els[i].querySelectorAll("[data-count]").forEach(countUp);
+    if (old >= 0) els[i].focus({ preventScroll: true });
+    if (s.ch >= 5) loadLater();
+  }
+  function nextButton() {
+    nav.lastElementChild.hidden = screens[now].cls === "finale" && els[now].classList.contains("opened");
+  }
+  // Each step is a history entry, so a phone's own back gesture goes back one screen
+  // and returning from Spotify lands on the same screen.
+  function remember(i, replace) {
+    try { history[replace ? "replaceState" : "pushState"]({ step: i }, ""); } catch (e) { /* not available in some previews */ }
+  }
+  function go(i, replace) { if (i < 0 || i >= screens.length || i === now) return; show(i); remember(i, replace); }
+  function next() {
+    var s = screens[now], e = els[now];
+    if (now === 0) return play();
+    if (s.guess && !e.classList.contains("answered")) return answer(null);
+    if (s.cls === "finale") return open();
+    go(now + 1);
+  }
+  function back() { go(now - 1, true); }
+  function play() {
+    if (els[0].classList.contains("playing")) return;
+    els[0].classList.add("playing");
+    starting = setTimeout(function () { go(1); }, CALM.matches ? 250 : 1700);
+  }
+  function answer(btn) {
+    var e = els[now];
+    if (e.classList.contains("answered")) return;
+    e.classList.add("answered");
+    if (btn) btn.classList.add("picked");
+    e.querySelectorAll(".split button").forEach(function (b) { b.style.flexGrow = b.dataset.v; b.tabIndex = -1; b.setAttribute("aria-disabled", "true"); });
+    changed = Date.now() + 700; // an excited double tap should not skip the answer
+    live.textContent = screens[now].guess;
+    e.focus({ preventScroll: true });
+  }
+  function open() {
+    var e = els[now];
+    if (e.classList.contains("opened")) return;
+    e.classList.add("opened");
+    e.querySelector(".book").tabIndex = -1;
+    nextButton();
+    live.textContent = F.inside + " " + F.after;
+    e.focus({ preventScroll: true });
+  }
+  function replay() {
+    els.forEach(function (e) { e.classList.remove("answered", "opened", "playing"); });
+    stage.querySelectorAll(".split button").forEach(function (b) { b.style.flexGrow = ""; b.tabIndex = 0; b.classList.remove("picked"); b.removeAttribute("aria-disabled"); });
+    stage.querySelector(".book").tabIndex = 0;
+    go(0);
+  }
+
+  // The player, table and cover wait until chapter 5, so the first screen stays fast.
+  var loaded = false;
+  function loadLater() {
+    if (loaded) return; loaded = true;
+    var box = stage.querySelector(".embed");
+    if (box) {
+      var f = document.createElement("iframe");
+      f.title = "Spotify playlist"; f.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      f.src = "https://open.spotify.com/embed/playlist/" + pid + "?utm_source=generator&theme=0";
+      box.appendChild(f);
+    }
+    stage.querySelector(".s-finale").classList.add("near");
+    if (has(F.coverImage)) {
+      var img = new Image();
+      img.alt = "Our photobook cover";
+      img.onload = function () {
+        stage.querySelector(".book").style.setProperty("--r", img.naturalWidth / img.naturalHeight);
+        stage.querySelector(".blank").replaceWith(img);
+      };
+      img.onerror = function () { console.warn("Cover image not found: " + F.coverImage + ". Upload it next to content.js."); };
+      img.src = F.coverImage;
+    }
+  }
+
+  /* ---------- taps, swipes and keys ---------- */
+  var tx = 0, ty = 0, swiped = 0, many = false;
+  stage.addEventListener("touchstart", function (e) { many = e.touches.length > 1; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener("touchend", function (e) {
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (many || Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    swiped = Date.now();
+    if (dx < 0) next(); else back();
+  }, { passive: true });
+
+  var actions = { play: play, next: next, back: back, open: open, replay: replay };
+  stage.addEventListener("click", function (e) {
+    if (Date.now() - swiped < 400) { e.preventDefault(); return; }
+    var b = e.target.closest("[data-do]");
+    if (b) { if (b.dataset.do === "guess") answer(b); else actions[b.dataset.do](); return; }
+    if (e.target.closest("a, [data-notap], .controls") || now === 0 || screens[now].cls === "finale") return;
+    if (Date.now() - changed < 450) return;
+    if (screens[now].guess && !els[now].classList.contains("answered")) {
+      var el = els[now]; el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge"); return;
+    }
+    next();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var onControl = e.target.closest && e.target.closest("button, a");
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); back(); }
+    else if ((e.key === " " || e.key === "Enter") && !onControl && !e.repeat) { e.preventDefault(); next(); }
+  });
+  window.addEventListener("popstate", function (e) { if (e.state && typeof e.state.step === "number") show(e.state.step); });
+
+  var resume = 0;
+  try { resume = (history.state && history.state.step) || 0; } catch (e) { /* start at the cover */ }
+  show(resume);
+  remember(now, true);
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener("resize", fit);
+})();
