@@ -29,6 +29,20 @@ window.CONTENT = {
     daysLabel: "days",
     firstMetLabel: "First met",
     anniversaryLabel: "Anniversary",
+
+    // The bar. Upload the photo next to this file as marea.jpg.
+    place: {
+      name: "Marea",
+      address: "Limmatquai 98, 8001 Zürich",
+      photo: "marea.jpg",
+    },
+    // The confession, then the logo. Upload the logo as hinge.png.
+    twistStart: "Mmmm",
+    twist: "actually, this might be a more honest statement about where it all started:",
+    app: {
+      name: "Hinge",
+      logo: "hinge.png",
+    },
   },
 
   /* 03 · OUR YEAR IN NUMBERS --------------------------------- */
@@ -54,6 +68,7 @@ window.CONTENT = {
       count: 61599,
       label: "text messages",
       detail: "across 360 days with messages",
+      countSeconds: 4.5,     // how long the number takes to count up
     },
     baby: {
       question: "Who said “baby” more?",

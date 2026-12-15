@@ -69,6 +69,16 @@
       add(2, "started", "cream", "burgundy",
         bands(0, 4, 46, 10, ["lilac", "coral", "raspberry"]) + '<h2 class="say">' + words(S.title) + "</h2>");
     }
+    // The bar, the confession, the logo. A missing image falls back to its name in type.
+    if (S.place && has(S.place.name)) add(2, "place", "burgundy", "cream",
+      bands(100, 60, 20, 12, ["coral", "raspberry", "lilac"]) +
+      '<div class="photo abs" data-img="' + esc(S.place.photo) + '" data-alt="' + esc(S.place.name) + '"></div><div class="dusk abs"></div>' +
+      chapter(S.title) + '<div class="grow"></div><div class="mask"><h2 data-fit="88"><span class="big">' + esc(S.place.name) + '</span></h2></div><p class="cap">' + esc(S.place.address) + "</p>");
+    if (has(S.twist)) add(2, "twist", "raspberry", "cream",
+      (has(S.twistStart) ? '<div data-fit="88"><span class="big mmm">' + String(S.twistStart).split("").map(function (c, k) { return '<i style="--k:' + k + '">' + esc(c) + "</i>"; }).join("") + "</span></div>" : "") +
+      '<p class="say">' + String(S.twist).split(" ").map(function (w, k) { return '<i style="--k:' + k + '">' + esc(w) + "</i>"; }).join(" ") + "</p>");
+    if (S.app && has(S.app.name)) add(2, "app", "cream", "burgundy",
+      '<div class="pulse abs" aria-hidden="true"><b></b><b></b><b></b></div><div class="logo" data-img="' + esc(S.app.logo) + '" data-alt="' + esc(S.app.name) + '"><span>' + esc(S.app.name) + "</span></div>", { iris: "50% 50%" });
   })();
 
   // 03
@@ -85,7 +95,7 @@
   // 04
   var W = C.whatsapp, foot = { foot: W.footer };
   add(4, "messages", "burgundy", "cream",
-    chapter(W.title) + '<p class="say">' + esc(W.messages.intro) + '</p><div class="bubble pop"><div data-fit="76"><span class="big" data-count="' + W.messages.count + '">' + num(W.messages.count) + '</span></div><p class="cap"><b>' + esc(W.messages.label) + "</b>" + esc(W.messages.detail) + "</p></div>", foot);
+    chapter(W.title) + '<p class="say">' + esc(W.messages.intro) + '</p><div class="bubble pop"><div data-fit="76"><span class="big" data-secs="' + (Number(W.messages.countSeconds) || 4.5) + '" data-count="' + W.messages.count + '">' + num(W.messages.count) + '</span></div><p class="cap"><b>' + esc(W.messages.label) + "</b>" + esc(W.messages.detail) + "</p></div>", foot);
   function guess(G) {
     var total = Number(G.ece) + Number(G.gianin);
     function opt(k, name, v, o) {
@@ -114,7 +124,7 @@
     var S = C.songs, n = has(S.count) ? Number(S.count) : 0, rings = "", shown = Math.min(Math.max(n, 0), 60);
     var cols = ["burgundy", "cream", "raspberry", "burgundy", "coral", "cream"];
     // One groove per song, drawn one at a time.
-    for (var i = 0; i < shown; i++) rings += '<circle class="groove" pathLength="1" cx="50" cy="50" r="' + (12 + i * Math.min(5, 36 / shown)).toFixed(2) + '" stroke="' + INK[cols[i % 6]] + '" style="--i:' + Math.round(i * 1500 / shown) + ";stroke-width:" + Math.min(2.4, 18 / shown).toFixed(2) + '"/>';
+    for (var i = 0; i < shown; i++) rings += '<circle class="groove" pathLength="1" cx="50" cy="50" r="' + (12 + i * Math.min(5, 36 / shown)).toFixed(2) + '" stroke="' + INK[cols[i % 6]] + '" style="--i:' + Math.round(i * 2800 / shown) + ";stroke-width:" + Math.min(2.4, 18 / shown).toFixed(2) + '"/>';
     add(5, "count", "lilac", "burgundy",
       '<svg class="record" viewBox="0 0 100 100" aria-hidden="true">' + (shown ? '<circle cx="50" cy="50" r="8" fill="#EC166C"/><circle cx="50" cy="50" r="1.6" fill="#FFF0CB"/>' : "") + rings + "</svg>" +
       (n > 0 ? chapter(S.title) + big(n) + '<p class="say">' + esc(S.line) + "</p>" : '<h2 class="say" style="margin-top:8cqh;font-size:19cqw;line-height:.9">' + esc(S.title) + "</h2>"));
@@ -156,6 +166,14 @@
     '<nav class="controls" aria-label="Story controls"><button data-do="back">Back</button><small></small><button data-do="next">Next</button></nav>' +
     '<p class="sr" aria-live="polite"></p>';
 
+  // Text arrives in order: each line starts a beat after the one above it.
+  stage.querySelectorAll(".screen").forEach(function (e) {
+    var k = 0;
+    [].forEach.call(e.children, function (c) {
+      if (c.matches(".chapter, .say, .cap, .dates, .side, .head, .track, .rest, .line, .embed, .open, .pair") && !e.matches(".s-cover, .s-twist")) { c.classList.add("in"); c.style.setProperty("--d", k++); }
+    });
+  });
+
   var els = [].slice.call(stage.querySelectorAll(".screen"));
   var bar = stage.querySelector(".progress"), nav = stage.querySelector(".controls"), live = stage.querySelector("[aria-live]");
   var theme = document.querySelector('meta[name="theme-color"]');
@@ -179,12 +197,12 @@
   }
 
   function countUp(el) {
-    var end = Number(el.dataset.count), t0 = performance.now(), last = 800;
+    var end = Number(el.dataset.count), wait = 650, t0 = performance.now() + wait, last = (Number(el.dataset.secs) || 2.4) * 1000;
     cancelAnimationFrame(el._raf);
     if (CALM.matches) { el.textContent = num(end); return; }
     (function tick(t) {
       var p = Math.min(1, Math.max(0, (t - t0) / last));
-      el.textContent = num(Math.round(end * (1 - Math.pow(1 - p, 3))));
+      el.textContent = num(Math.round(end * (1 - Math.pow(1 - p, 2.6))));
       if (p < 1) el._raf = requestAnimationFrame(tick);
     })(t0);
   }
@@ -196,13 +214,18 @@
     clearTimeout(starting);
     var s = screens[i], dir = i > now ? "fwd" : "bwd", old = now;
     els.forEach(function (e, k) {
-      e.classList.remove("on", "off", "fwd", "bwd");
+      e.classList.remove("on", "off", "fwd", "bwd", "iris");
       e.inert = k !== i;
       if (k === old) e.classList.add("off", dir);
     });
     els[i].classList.add("on");
     if (old >= 0) els[i].classList.add(dir);
-    setTimeout(function () { if (now === i && old >= 0) els[old].classList.remove("off"); }, 440);
+    // Inside a chapter the screens slide. A new chapter opens in a growing circle, like a record.
+    if (old >= 0 && dir === "fwd" && (s.iris || s.ch !== screens[old].ch)) {
+      els[i].style.setProperty("--at", s.iris || "50% 108%");
+      els[i].classList.add("iris"); els[old].classList.add("iris");
+    }
+    setTimeout(function () { if (now === i && old >= 0) els[old].classList.remove("off"); }, 1150);
     now = i; changed = Date.now();
 
     stage.classList.toggle("at-cover", i === 0);
@@ -241,7 +264,7 @@
   function play() {
     if (els[0].classList.contains("playing")) return;
     els[0].classList.add("playing");
-    starting = setTimeout(function () { go(1); }, CALM.matches ? 250 : 1700);
+    starting = setTimeout(function () { go(1); }, CALM.matches ? 250 : 2300);
   }
   function answer(btn) {
     var e = els[now];
@@ -249,7 +272,7 @@
     e.classList.add("answered");
     if (btn) btn.classList.add("picked");
     e.querySelectorAll(".split button").forEach(function (b) { b.style.flexGrow = b.dataset.v; b.tabIndex = -1; b.setAttribute("aria-disabled", "true"); });
-    changed = Date.now() + 700; // an excited double tap should not skip the answer
+    changed = Date.now() + 1100; // an excited double tap should not skip the answer
     live.textContent = screens[now].guess;
     e.focus({ preventScroll: true });
   }
@@ -270,6 +293,15 @@
   }
 
   // The player, table and cover wait until chapter 5, so the first screen stays fast.
+  function picture(box) {
+    if (!has(box.dataset.img)) return;
+    var img = new Image();
+    img.alt = box.dataset.alt; img.draggable = false;
+    img.onload = function () { box.appendChild(img); box.classList.add("has"); };
+    img.onerror = function () { console.warn("Image not found: " + box.dataset.img + ". Upload it next to content.js."); };
+    img.src = box.dataset.img;
+  }
+  window.addEventListener("load", function () { stage.querySelectorAll("[data-img]").forEach(picture); });
   var loaded = false;
   function loadLater() {
     if (loaded) return; loaded = true;
@@ -309,7 +341,7 @@
     var b = e.target.closest("[data-do]");
     if (b) { if (b.dataset.do === "guess") answer(b); else actions[b.dataset.do](); return; }
     if (e.target.closest("a, [data-notap], .controls") || now === 0 || screens[now].cls === "finale") return;
-    if (Date.now() - changed < 450) return;
+    if (Date.now() - changed < 700) return;
     if (screens[now].guess && !els[now].classList.contains("answered")) {
       var el = els[now]; el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge"); return;
     }
