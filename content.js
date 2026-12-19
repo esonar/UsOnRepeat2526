@@ -19,6 +19,19 @@ window.CONTENT = {
     button: "Play our year",
   },
 
+  /* BACKGROUND MUSIC ------------------------------------------
+     Plays from "Play our year" until "You were on my mind".
+     If you own an audio file you may use, upload it here and put its
+     name in audioFile, like "song.mp3". Otherwise Spotify plays it. */
+  music: {
+    title: "My Moon My Man",
+    artist: "FINNEAS",
+    audioFile: "",
+    spotifyUrl: "https://open.spotify.com/track/3VYSKGBdjbGC4owpHULCPe",
+    prompt: "Press play for the soundtrack",
+    skip: "Start without music",
+  },
+
   /* 02 · IT STARTED HERE --------------------------------------
      The number of days is worked out from these two dates.
      If either one is empty, only the title shows. */
@@ -45,16 +58,33 @@ window.CONTENT = {
     },
   },
 
+  /* THE OPENING TRACK (right after Hinge) ---------------------- */
+  opening: {
+    label: "THE OPENING TRACK",
+    question: "Wanna take a guess?",
+    button: "See his guess",
+    guess: "Swahili?",
+    punchline: "Somehow, this worked.",
+  },
+
   /* 03 · OUR YEAR IN NUMBERS --------------------------------- */
   numbers: {
     title: "Our year in numbers",
+    line: "Since this is our relationship wrapped, and I deal with numbers daily, here are some numbers about us.",
     countries: 3,
     countriesLabel: "Countries visited together",
-    activity: "Eating",
-    activityLabel: "Favorite activity",
     animalPairs: "",         // FILL IN, like 47 (hidden while empty)
     animalPairsLabel: "Times I saw two animals and said",
     animalPairsQuote: "“Look baby, it’s us”",
+    dinner: {
+      intro: "Our top genre was…",
+      word: "Dinner.",
+      receiptTitle: "TABLE FOR TWO",
+      receiptLabel: "Days we talked about food or eating",
+      receiptAbout: "About",
+      receiptCount: 242,
+      receiptNote: "And it started with zucchini pasta.",
+    },
   },
 
   /* 04 · WHATSAPP ---------------------------------------------
@@ -64,10 +94,10 @@ window.CONTENT = {
     footer: "21 Nov 2025 – 14 Dec 2026",
 
     messages: {
-      intro: "You had a lot to say.",
+      intro: "We had a lot to say.",
       count: 61599,
       label: "text messages",
-      detail: "across 360 days with messages",
+      detail: "across 389 days.",
       countSeconds: 4.5,     // how long the number takes to count up
     },
     baby: {
@@ -101,12 +131,53 @@ window.CONTENT = {
   /* 05 · YOU WERE ON MY MIND ---------------------------------- */
   songs: {
     title: "You were on my mind",
-    count: 16,               // CHECK: what the playlist showed on 15 Dec 2026
+    count: 17,
     line: "songs made me think of you.",
     firstLabel: "The first one",
     first:  { title: "", artist: "", added: "" },   // FILL IN, added like "2025-12-01"
     latestLabel: "The most recent one",
     latest: { title: "", artist: "", added: "" },   // FILL IN
+  },
+
+  /* GUESS WHEN I ADDED IT --------------------------------------
+     "correct" must match one of the options exactly.
+     Leave a trackUrl as "" to play that round without a player. */
+  quiz: {
+    intro: "Before getting to see the full playlist, do you know when I added the songs specifically?",
+    rounds: [
+      {
+        title: "Bi kere öpse bükülür uzay",
+        translation: "One kiss from you and space would bend.",
+        artist: "TUANA",
+        options: ["2025-12-28", "2026-01-07", "2026-01-13", "2026-01-24"],
+        correct: "2026-01-13",
+        trackUrl: "https://open.spotify.com/track/3a61r0HCZxxiKW86NwORDb",
+      },
+      {
+        title: "Küt küt",
+        translation: "",
+        artist: "aisu",
+        options: ["2026-06-12", "2026-06-24", "2026-07-01", "2026-07-18"],
+        correct: "2026-07-01",
+        trackUrl: "https://open.spotify.com/track/2vHlTSwuCZ34KXnvwJu167",
+      },
+      {
+        title: "Fantasy",
+        translation: "",
+        artist: "Kali Uchis ft. Don Toliver",
+        options: ["2026-02-20", "2026-03-12", "2026-04-05", "2026-04-08"],
+        correct: "2026-03-12",
+        trackUrl: "https://open.spotify.com/track/1dvqHhLNccePPBHq11TW7v",
+      },
+    ],
+    right: "You got it.",
+    wrong: "Here’s when it made the playlist.",
+    added: "I added it on [date].",
+    next: "Next song",
+    last: "See your score",
+    scoreLine: "out of",
+    playAll: "Play the whole thing",
+    linkLabel: "Open in Spotify",
   },
 
   /* 06 · THE SONGS THAT SOUND LIKE US ------------------------- */
@@ -118,14 +189,13 @@ window.CONTENT = {
   },
 
   /* 07 · ONE LAST THING ---------------------------------------
-     Upload the photobook cover next to this file as cover.jpg,
-     or change the name here to match your file exactly. */
+     The whole cover image is fitted onto the book, whatever its shape. */
   finale: {
     title: "One last thing",
-    coverImage: "cover.jpg", // FILL IN by uploading the image
+    coverImage: "cover.jpg",
     prompt: "Open…",
     inside: "See you in next year’s Wrapped.",
-    after: "Now open the real book.",
+    after: "Now open the 4th envelope.",
     replay: "Play it again",
   },
 };
