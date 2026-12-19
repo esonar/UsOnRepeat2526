@@ -179,7 +179,7 @@
   var P = C.playlist, pid = (/playlist[/:]([A-Za-z0-9]+)/.exec(P.url || "") || [])[1];
   add(6, "playlist", "burgundy", "cream",
     bands(102, 0, 7, 4.5, ["raspberry", "coral", "lilac"]) + '<h2 class="say" style="max-width:7.2em">' + esc(P.title) + '</h2><p class="cap">' + esc(P.line) + "</p>" +
-    (pid ? '<div class="embed" data-notap><p>The player is loading. If it doesn’t appear, use the link below.</p></div>' : "") +
+    (pid ? '<div class="embed" data-notap></div>' : "") +
     (has(P.url) ? '<a class="open" target="_blank" rel="noopener" href="' + esc(P.url) + '">' + esc(P.linkLabel) + "</a>" : "") + '<div class="grow" style="flex:.0001"></div>');
 
   // 07
@@ -225,6 +225,7 @@
       t.style.display = ""; t.textContent = keep;
     });
     stage.querySelectorAll(".s-round").forEach(room);
+    playlistRoom();
     stage.querySelectorAll("[data-side]").forEach(function (t) {
       var b = t.parentNode;
       t.style.fontSize = "100px";
@@ -242,6 +243,20 @@
     e.classList.remove("small", "tight");
     if (full()) e.classList.add("small");
     if (full()) e.classList.add("tight");
+  }
+
+  // Spotify draws its playlist player at exactly 352 pixels (with the song list) or 152.
+  // Use the tall one whenever it fits, tightening the text a little if that helps.
+  function playlistRoom() {
+    var e = stage.querySelector(".s-playlist"), box = e && e.querySelector(".embed");
+    if (!box) return;
+    function full() {
+      var last = e.querySelector(".open") || box;
+      return last.offsetTop + last.offsetHeight > e.clientHeight - parseFloat(getComputedStyle(e).paddingBottom) + 1;
+    }
+    e.classList.remove("snug", "short");
+    if (full()) e.classList.add("snug");
+    if (full()) { e.classList.remove("snug"); e.classList.add("short"); }
   }
 
   function countUp(el) {
@@ -379,7 +394,7 @@
   // Spotify has no volume control for embeds, so "mute" pauses it.
   var music = (function () {
     var M = C.music || {}, id = trackId(M.spotifyUrl), audio = null, ctrl = null;
-    var playing = false, ended = 0, gate = null, wait = 0;
+    var playing = false, meant = true, tried = 0, gate = null, wait = 0;
     var btn = stage.querySelector(".sound"), dock = stage.querySelector(".dock"), slot = dock.querySelector(".slot");
     dock.querySelector("p").textContent = M.prompt || "";
     function inScope() { return now > 0 ? screens[now].ch < 5 : els[0].classList.contains("playing"); }
@@ -393,7 +408,13 @@
       dock.classList.toggle("up", yes); dock.inert = !yes;
       dock.lastElementChild.textContent = now === 0 ? M.skip : "Close";
     }
-    function pause() { if (audio) audio.pause(); else if (ctrl) ctrl.pause(); }
+    function pause() { meant = true; if (audio) audio.pause(); else if (ctrl) ctrl.pause(); }
+    // Spotify stopped by itself: a preview ran out, or the song ended. Start it again.
+    function again() {
+      if (Date.now() - tried < 4000 || document.hidden || dock.classList.contains("up")) return;
+      tried = Date.now(); ctrl.play();
+      setTimeout(function () { if (!playing && !meant && inScope()) ctrl.restart(); }, 1500);
+    }
     function passGate(ms) { var g = gate; gate = null; clearTimeout(wait); if (g) setTimeout(function () { showDock(false); g(); }, ms); }
 
     function useAudio() {
@@ -411,9 +432,8 @@
             playing = !d.isPaused;
             if (playing && !inScope()) { c.pause(); return; }
             if (playing && d.position > 0) { passGate(900); if (now > 0) showDock(false); }
-            if (d.duration && d.position > d.duration - 1500) ended = Date.now();
-            // Loop: start again when the song (or a 30-second preview) has run out.
-            if (was && !playing && Date.now() - ended < 3000 && inScope()) { ended = 0; c.play(); }
+            if (playing) meant = false;
+            if (was && !playing && !d.isBuffering && !meant && inScope()) again();
             draw();
           });
         });
@@ -438,7 +458,7 @@
       toggle: function () {
         if (audio) { if (audio.paused) { audio.muted = false; audio.play().catch(draw); } else audio.muted = !audio.muted; draw(); return; }
         if (!ctrl) return;
-        if (playing) { ctrl.pause(); return; }
+        if (playing) { pause(); return; }
         ctrl.resume();
         clearTimeout(wait);
         wait = setTimeout(function () { if (!playing && inScope()) showDock(true); }, 1500);
