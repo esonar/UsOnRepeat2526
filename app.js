@@ -197,8 +197,6 @@
   }).join("") + '<div class="grain"></div>' +
     '<div class="progress" role="img">' + "<i></i>".repeat(7) + "</div>" +
     '<nav class="controls" aria-label="Story controls"><button data-do="back">Back</button><small></small><button data-do="next">Next</button></nav>' +
-    '<button class="sound" data-do="sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="waves" d="M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="cross" d="M16.4 9.6l4.8 4.8M21.2 9.6l-4.8 4.8"/></g></svg></button>' +
-    '<div class="dock" data-notap inert><p></p><div class="slot"><div></div></div><button data-do="undock"></button></div>' +
     '<p class="sr" aria-live="polite"></p>';
 
   // Text arrives in order: each line starts a beat after the one above it.
@@ -309,7 +307,6 @@
     if (s.ch >= 5) loadLater();
     if (s.cls === "score") showScore();
     players(s, els[i]);
-    music.moved();
   }
   function nextButton() {
     nav.lastElementChild.hidden = !!screens[now].round || (screens[now].cls === "finale" && els[now].classList.contains("opened"));
@@ -389,92 +386,10 @@
     if (!want && f) f.remove();
   }
 
-  /* ---------- background music ---------- */
-  // With an audio file this is a normal player. With Spotify, the official embed plays it:
-  // Spotify has no volume control for embeds, so "mute" pauses it.
-  var music = (function () {
-    var M = C.music || {}, id = trackId(M.spotifyUrl), audio = null, ctrl = null;
-    var playing = false, meant = true, tried = 0, gate = null, wait = 0;
-    var btn = stage.querySelector(".sound"), dock = stage.querySelector(".dock"), slot = dock.querySelector(".slot");
-    dock.querySelector("p").textContent = M.prompt || "";
-    function inScope() { return now > 0 ? screens[now].ch < 5 : els[0].classList.contains("playing"); }
-    function on() { return audio ? !audio.paused && !audio.muted : playing; }
-    function draw() {
-      btn.hidden = !(audio || ctrl) || now < 1 || screens[now].ch >= 5;
-      btn.classList.toggle("quiet", !on());
-      btn.setAttribute("aria-label", on() ? "Mute music" : "Unmute music");
-    }
-    function showDock(yes) {
-      dock.classList.toggle("up", yes); dock.inert = !yes;
-      dock.lastElementChild.textContent = now === 0 ? M.skip : "Close";
-    }
-    function pause() { meant = true; if (audio) audio.pause(); else if (ctrl) ctrl.pause(); }
-    // Spotify stopped by itself: a preview ran out, or the song ended. Start it again.
-    function again() {
-      if (Date.now() - tried < 4000 || document.hidden || dock.classList.contains("up")) return;
-      tried = Date.now(); ctrl.play();
-      setTimeout(function () { if (!playing && !meant && inScope()) ctrl.restart(); }, 1500);
-    }
-    function passGate(ms) { var g = gate; gate = null; clearTimeout(wait); if (g) setTimeout(function () { showDock(false); g(); }, ms); }
-
-    function useAudio() {
-      audio = new Audio(M.audioFile); audio.loop = true; audio.preload = "auto";
-      ["play", "pause", "volumechange"].forEach(function (n) { audio.addEventListener(n, draw); });
-      audio.addEventListener("error", function () { console.warn("Audio file not found: " + M.audioFile); audio = null; useSpotify(); });
-    }
-    function useSpotify() {
-      if (!id) return;
-      window.onSpotifyIframeApiReady = function (API) {
-        API.createController(slot.firstElementChild, { uri: "spotify:track:" + id, width: "100%", height: 80 }, function (c) {
-          c.addListener("ready", function () { ctrl = c; draw(); });
-          c.addListener("playback_update", function (e) {
-            var d = e.data || {}, was = playing;
-            playing = !d.isPaused;
-            if (playing && !inScope()) { c.pause(); return; }
-            if (playing && d.position > 0) { passGate(900); if (now > 0) showDock(false); }
-            if (playing) meant = false;
-            if (was && !playing && !d.isBuffering && !meant && inScope()) again();
-            draw();
-          });
-        });
-      };
-      var s = document.createElement("script");
-      s.src = "https://open.spotify.com/embed/iframe-api/v1"; s.async = true;
-      document.body.appendChild(s);
-    }
-    // Wait for the page to finish, so the cover appears first.
-    window.addEventListener("load", function () { if (has(M.audioFile)) useAudio(); else useSpotify(); });
-
-    return {
-      // Called by the tap on "Play our year". done() opens the story.
-      start: function (done) {
-        var calm = CALM.matches ? 250 : 2300;
-        if (audio) { audio.muted = false; audio.play().catch(draw); starting = setTimeout(done, calm); return; }
-        if (!ctrl) { starting = setTimeout(done, calm); return; }
-        gate = done; ctrl.resume();
-        // Some phones only allow sound after a tap on Spotify itself: then show its player.
-        wait = setTimeout(function () { if (gate && !playing) showDock(true); }, 1800);
-      },
-      toggle: function () {
-        if (audio) { if (audio.paused) { audio.muted = false; audio.play().catch(draw); } else audio.muted = !audio.muted; draw(); return; }
-        if (!ctrl) return;
-        if (playing) { pause(); return; }
-        ctrl.resume();
-        clearTimeout(wait);
-        wait = setTimeout(function () { if (!playing && inScope()) showDock(true); }, 1500);
-      },
-      undock: function () { if (gate) passGate(0); else showDock(false); },
-      moved: function () {
-        if (!inScope()) pause();
-        if (now > 0) gate = null;
-        clearTimeout(wait); showDock(false); draw();
-      },
-    };
-  })();
   function play() {
     if (els[0].classList.contains("playing")) return;
     els[0].classList.add("playing");
-    music.start(function () { if (now === 0) go(1); });
+    starting = setTimeout(function () { go(1); }, CALM.matches ? 250 : 2300);
   }
   function answer(btn) {
     var e = els[now];
@@ -539,7 +454,7 @@
     if (dx < 0) next(); else back();
   }, { passive: true });
 
-  var actions = { play: play, next: next, back: back, open: open, replay: replay, reveal: reveal, pick: pick, onward: onward, sound: function () { music.toggle(); }, undock: function () { music.undock(); } };
+  var actions = { play: play, next: next, back: back, open: open, replay: replay, reveal: reveal, pick: pick, onward: onward };
   stage.addEventListener("click", function (e) {
     if (Date.now() - swiped < 400) { e.preventDefault(); return; }
     var b = e.target.closest("[data-do]");

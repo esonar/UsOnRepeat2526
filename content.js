@@ -19,19 +19,6 @@ window.CONTENT = {
     button: "Play our year",
   },
 
-  /* BACKGROUND MUSIC ------------------------------------------
-     Plays from "Play our year" until "You were on my mind".
-     If you own an audio file you may use, upload it here and put its
-     name in audioFile, like "song.mp3". Otherwise Spotify plays it. */
-  music: {
-    title: "My Moon My Man",
-    artist: "FINNEAS",
-    audioFile: "",
-    spotifyUrl: "https://open.spotify.com/track/3VYSKGBdjbGC4owpHULCPe",
-    prompt: "Press play for the soundtrack",
-    skip: "Start without music",
-  },
-
   /* 02 · IT STARTED HERE --------------------------------------
      The number of days is worked out from these two dates.
      If either one is empty, only the title shows. */
@@ -72,7 +59,7 @@ window.CONTENT = {
     title: "Our year in numbers",
     line: "Since this is our relationship wrapped, and I deal with numbers daily, here are some numbers about us.",
     countries: 3,
-    countriesLabel: "Countries visited together",
+    countriesLabel: "Countries we’ve been in together",
     animalPairs: "",         // FILL IN, like 47 (hidden while empty)
     animalPairsLabel: "Times I saw two animals and said",
     animalPairsQuote: "“Look baby, it’s us”",
